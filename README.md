@@ -11,7 +11,7 @@ My use of Emacs has changed a lot.
 
 I deploy James Cherti's [minimal-emacs](https://github.com/jamescherti/minimal-emacs.d).
 This deployment includes my customizations and package configurations.
-I have abandoned using Org for my init file.
+I no longer use Org for my init file.
 
 I am using this on a 2024 MacBook Pro with an M4 chip and Emacs 32.
 
@@ -65,7 +65,7 @@ See [[file:CHANGELOG.org][CHANGELOG.org]] for the details of each release.
 - NIH: P30 CA225520 (PI: R. Mannel)
 - NIH: P20 GM103640 and P30 GM145423 (PI: A. West)
 
-* Author
+# Author
 
 Blaine Mooers, Department of Biochemistry and Physiology, University of Oklahoma Health Sciences Center, blaine-mooers@ou.edu.
 
