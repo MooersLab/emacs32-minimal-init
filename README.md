@@ -67,3 +67,6 @@ See [[file:CHANGELOG.org][CHANGELOG.org]] for the details of each release.
 
 * Author
 
+Blaine Mooers, Department of Biochemistry and Physiology, University of Oklahoma Health Sciences Center, blaine-mooers@ou.edu.
+
+
