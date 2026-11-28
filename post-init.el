@@ -7929,6 +7929,27 @@ buffer holds only the freshly transcribed text."
 #'my/whisper-expand-contractions))
 
 
+(use-package text-replacements
+  :straight (text-replacements :type git :host github
+                               :repo "MooersLab/text-replacements-el"
+                               :files (:defaults "text-replacements.csv"))
+  :bind-keymap ("C-c t" . text-replacements-command-map))
+(setq text-replacements-csv-file "~/6112MooersLabGitHubLabRepos/whisper-dvr/skills/voice-in-replacements/data/replacements.csv")
+
+(defun my/whisper-text-replacements ()
+  "Apply the text replacements table to the whisper.el transcription buffer.
+Runs from `whisper-after-transcription-hook', where the current
+buffer holds only the freshly transcribed text."
+  (when (fboundp 'text-replacements-dwim)
+    (save-excursion
+      (deactivate-mark)                 ; no region, so dwim acts on the whole buffer
+      (goto-char (point-min))
+      (call-interactively #'text-replacements-dwim))))
+
+(with-eval-after-load 'whisper
+  (add-hook 'whisper-after-transcription-hook
+            #'my/whisper-text-replacements))
+
 
 
 ;; Installed with straight.el from natrys/whisper.el.  The earlier :vc form
@@ -7946,7 +7967,9 @@ buffer holds only the freshly transcribed text."
   ;; Keybindings
   (global-set-key (kbd "C-c w r") #'whisper-run)
   (global-set-key (kbd "C-c w f") #'whisper-file)
-  :hook (whisper-after-transcription . my/whisper-expand-contractions))
+  :hook (whisper-after-transcription . my/whisper-expand-contractions)
+  :hook (whisper-after-transcription . my/whisper-text-replacements)
+  )
   
   
 ;; These packages were installed only by package.el in var/elpa.  They are
@@ -7998,6 +8021,12 @@ buffer holds only the freshly transcribed text."
       whisper-dvr-llm-backend 'claude-code)
 ;; Emacs launched from the macOS Dock may not see your shell PATH.
 (setq whisper-dvr-llm-claude-program (expand-file-name "~/.local/bin/claude"))
+
+
+
+
+
+
 
 
 (message "Finished whisper package configurations.")
