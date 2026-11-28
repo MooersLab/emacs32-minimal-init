@@ -29,11 +29,27 @@ I use the following aliases, sourced in a zsh shell on startup:
 # Use of the GUI without the server
 alias e32m='"$(brew --prefix emacs-plus@32)/Emacs.app/Contents/MacOS/Emacs" --init-directory ~/minimal-emacs.d --debug-init'
 
-# 
+# Use of the terminal version of Emacs
+alias e32mnw='"$(brew --prefix emacs-plus@32)/Emacs.app/Contents/MacOS/Emacs" -nw --init-directory ~/minimal-emacs.d --debug-init'
+
+# Invoking emacsclient to run Emacs GUI
 alias e32ms='"$(brew --prefix emacs-plus@32)/Emacs.app/Contents/MacOS/Emacs" --init-directory ~/minimal-emacs.d --daemon=e32m'
 alias e32mg='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32m -c'
-alias e32mt='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32m -t'
 alias e32mk='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32m -e "(kill-emacs)"'
+
+# Invoking emacsclient to run Emacs in the terminal
+alias e32mnws='"$(brew --prefix emacs-plus@32)/Emacs.app/Contents/MacOS/Emacs" -nw --init-directory ~/minimal-emacs.d --daemon=e32mnw'
+alias e32mt='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32mnw -t'
+alias e32mnwk='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32mnw  -e "(kill-emacs)"'
+
+# Edit the initialization file
+alias e32mi='e32m ~/minimal-emacs.d/post-init.el'
+
+
+
+
+
+# Edit the initialization
 alias e32mi='"$(brew --prefix emacs-plus@32)/bin/emacsclient" ~/minimal-emacs.d/post-init.el'
 
 # Useful for running tests with Makefiles in Elisp package repos
