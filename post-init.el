@@ -40,7 +40,11 @@
   ;; the mode `compile-angel-on-load-mode' was activated.
   (compile-angel-on-load-mode 1))
 
-
+;; Ask for GnuPG passphrases in the minibuffer. This works in both
+;; GUI and terminal frames.
+(setq epg-pinentry-mode 'loopback)
+  
+  
 (use-package exec-path-from-shell
   :if (and (or (display-graphic-p) (daemonp))
            (eq system-type 'darwin)) ; macOS only
@@ -2041,46 +2045,50 @@ recent first."
 
 
 
-(require 'websocket)
-
-(use-package obs-websocket
-  :straight (obs-websocket :type git :host github
-                           :repo "obs-websocket-el/obs-websocket-el")
-  :bind (("<f8>" . my/obs-websocket-tmenu))
-  :config
-  (require 'transient)
-  (transient-define-prefix my/obs-websocket-tmenu ()
-    "Transient menu for controlling OBS via websocket."
-    :refresh-suffixes t
-    ["OBS"
-     ("c" (lambda () (propertize "Connect to OBS" 'face 'error))
-      obs-websocket-connect :if-not obs-websocket-connected-p)
-     ("c" (lambda () (propertize "Disconnect from OBS" 'face 'success))
-      obs-websocket-disconnect :if obs-websocket-connected-p)]
-    ["Output"
-     :if obs-websocket-connected-p
-     ("s" (lambda () (propertize "Stream - begin" 'face 'error)) obs-websocket-start-streaming
-      :if-not obs-websocket-streaming-p)
-     ("s" (lambda () (propertize "Stream - end" 'face 'success)) obs-websocket-stop-streaming
-      :if obs-websocket-streaming-p)
-     ("r" (lambda () (propertize "Record - begin" 'face 'error)) obs-websocket-start-recording :if-not obs-websocket-recording-p)
-     ("r" (lambda () (propertize "Record - end" 'face 'success)) obs-websocket-stop-recording :if obs-websocket-recording-p)]
-    ["Scenes"
-     :if obs-websocket-connected-p
-     ("d" "Desktop"
-      (lambda () (interactive)
-        (obs-websocket-send "SetCurrentProgramScene" :sceneName "Desktop")))
-     ("e" "Emacs"
-      (lambda () (interactive)
-        (obs-websocket-send "SetCurrentProgramScene" :sceneName "Emacs")))
-     ("i" "Intermission"
-      (lambda () (interactive)
-        (obs-websocket-send "SetCurrentProgramScene" :sceneName "Intermission")))
-     ("P" "Preview current scene" obs-websocket-preview-current-scene)]
-    ["Items"
-     :if obs-websocket-connected-p
-     ("w" "Toggle webcam" (lambda () (interactive) (obs-websocket-toggle-scene-item-enabled :sourceName "Webcam")))]))
-
+;; (require 'websocket)
+;; 
+;; (use-package obs-websocket
+;;   :straight (obs-websocket :type git :host github
+;;                            :repo "obs-websocket-el/obs-websocket-el")
+;;   :bind (("<f8>" . my/obs-websocket-tmenu))
+;;   :config
+;;   (require 'transient)
+;;   (transient-define-prefix my/obs-websocket-tmenu ()
+;;     "Transient menu for controlling OBS via websocket."
+;;     :refresh-suffixes t
+;;     ["OBS"
+;;      ("c" (lambda () (propertize "Connect to OBS" 'face 'error))
+;;       obs-websocket-connect :if-not obs-websocket-connected-p)
+;;      ("c" (lambda () (propertize "Disconnect from OBS" 'face 'success))
+;;       obs-websocket-disconnect :if obs-websocket-connected-p)]
+;;     ["Output"
+;;      :if obs-websocket-connected-p
+;;      ("s" (lambda () (propertize "Stream - begin" 'face 'error)) obs-websocket-start-streaming
+;;       :if-not obs-websocket-streaming-p)
+;;      ("s" (lambda () (propertize "Stream - end" 'face 'success)) obs-websocket-stop-streaming
+;;       :if obs-websocket-streaming-p)
+;;      ("r" (lambda () (propertize "Record - begin" 'face 'error)) obs-websocket-start-recording :if-not obs-websocket-recording-p)
+;;      ("r" (lambda () (propertize "Record - end" 'face 'success)) obs-websocket-stop-recording :if obs-websocket-recording-p)]
+;;     ["Scenes"
+;;      :if obs-websocket-connected-p
+;;      ("d" "Desktop"
+;;       (lambda () (interactive)
+;;         (obs-websocket-send "SetCurrentProgramScene" :sceneName "Desktop")))
+;;      ("e" "Emacs"
+;;       (lambda () (interactive)
+;;         (obs-websocket-send "SetCurrentProgramScene" :sceneName "Emacs")))
+;;      ("i" "Intermission"
+;;       (lambda () (interactive)
+;;         (obs-websocket-send "SetCurrentProgramScene" :sceneName "Intermission")))
+;;      ("P" "Preview current scene" obs-websocket-preview-current-scene)]
+;;     ["Items"
+;;      :if obs-websocket-connected-p
+;;      ("w" "Toggle webcam" (lambda () (interactive) (obs-websocket-toggle-scene-item-enabled :sourceName "Webcam")))]))
+;; 
+;; ;; Fetch the OBS password only when obs-websocket is first loaded.
+;; (with-eval-after-load 'obs-websocket
+;; (setq obs-websocket-password
+;; (auth-source-pick-first-password :host "obs-websocket")))
 
 
 
@@ -2094,8 +2102,9 @@ recent first."
 
 ;; The password lives in ~/.authinfo.gpg as:
 ;;   machine obs-websocket password YOUR-PASSWORD
+(with-eval-after-load 'obs-websocket
 (setq obs-websocket-password
-      (auth-source-pick-first-password :host "obs-websocket"))
+(auth-source-pick-first-password :host "obs-websocket")))
 
 
 (use-package writing-schedule
