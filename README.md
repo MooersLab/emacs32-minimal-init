@@ -45,13 +45,6 @@ alias e32mnwk='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32mnw  -e "(
 # Edit the initialization file
 alias e32mi='e32m ~/minimal-emacs.d/post-init.el'
 
-
-
-
-
-# Edit the initialization
-alias e32mi='"$(brew --prefix emacs-plus@32)/bin/emacsclient" ~/minimal-emacs.d/post-init.el'
-
 # Useful for running tests with Makefiles in Elisp package repos
 alias e32mMake="make EMACS=$(brew --prefix emacs-plus@32)/Emacs.app/Contents/MacOS/Emacs" 
 ```
