@@ -1124,6 +1124,29 @@
 (add-hook 'text-mode-hook #'my-flyspell-enable-appropriate-mode)
 
 
+;;; Meta on Alt in terminal frames (emacs -nw, emacsclient -t)
+
+;; kkp turns on the Kitty Keyboard Protocol in terminals that support it
+;; (kitty, Ghostty, WezTerm, iTerm2, Alacritty, foot). The terminal then
+;; reports Alt as a true modifier, so M-<key> chords arrive unambiguously.
+(use-package kkp
+:straight t
+:config
+(global-kkp-mode 1))
+
+;; Fallback for terminals without the protocol. Emacs reads ESC <key> as
+;; M-<key>. This hook only confirms that the terminal frame is set up and
+;; gives you one place to add terminal-specific fixes later.
+(defun bhm/tty-meta-setup ()
+"Report whether the Kitty Keyboard Protocol is active in this terminal."
+(unless (display-graphic-p)
+(when (fboundp 'kkp-status)
+(message "Terminal frame ready. Run M-x kkp-status to check Alt support."))))
+
+(add-hook 'tty-setup-hook #'bhm/tty-meta-setup)
+
+
+
 
 
 ;;; Enable automatic insertion and management of matching pairs of characters
