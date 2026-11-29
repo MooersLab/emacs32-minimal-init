@@ -373,6 +373,45 @@
   :init
   (vim-tab-bar-mode 1))
 
+  ;;; Recently opened files as side-by-side tabs (built-in tab-line)
+
+  (defvar bhm/tab-line-max-files 12
+  "Number of recently visited file buffers to show as tabs.")
+
+  (defvar bhm/tab-line-sort-by-name t
+  "When non-nil, show the tabs in alphabetical order so they stay put.
+  When nil, show the most recently visited file first.")
+
+  (defun bhm/tab-line-recent-file-buffers ()
+  "Return the most recently visited file buffers for the tab line.
+  `buffer-list' is ordered from most to least recently selected, so
+  the first few file-visiting buffers are the recent ones."
+  (let* ((files (seq-filter #'buffer-file-name (buffer-list)))
+  (recent (seq-take files bhm/tab-line-max-files)))
+  (if bhm/tab-line-sort-by-name
+  (sort recent (lambda (a b)
+  (string< (buffer-name a) (buffer-name b))))
+  recent)))
+
+  (use-package tab-line
+  :straight nil
+  :init
+  (setq tab-line-tabs-function #'bhm/tab-line-recent-file-buffers)
+  ;; The x on a tab kills the buffer, which removes the tab.
+  (setq tab-line-close-tab-function #'kill-buffer)
+  ;; Hide the + button. It is not needed for file tabs.
+  (setq tab-line-new-button-show nil)
+  :config
+  ;; No tab line in these special buffers.
+  (dolist (mode '(treemacs-mode dashboard-mode pdf-view-mode))
+  (add-to-list 'tab-line-exclude-modes mode))
+  (global-tab-line-mode 1)
+  ;; C-x <left> and C-x <right> now step through the tabs.
+  (global-set-key [remap previous-buffer] #'tab-line-switch-to-prev-tab)
+  (global-set-key [remap next-buffer] #'tab-line-switch-to-next-tab))
+
+
+
 ;; perspective.el keeps live objects in frame parameters.  A session
 ;; file cannot hold them, so do not save or restore them.
 (require 'frameset)
@@ -424,7 +463,11 @@
   ;; - To enable automatic session loading during `emacs-startup-hook', or
   ;;   `server-after-make-frame-hook' when running in daemon mode.
   ;; - To save the session at regular intervals, and when Emacs exits.
-  (easysession-setup))
+  ;; [gui-guard 2026-11-29] Sessions are loaded and saved only in GUI Emacs.
+  ;; A frame layout saved from a terminal session broke the next GUI start,
+  ;; and a GUI layout does not fit in a terminal frame.
+  (when (display-graphic-p)
+    (easysession-setup)))
 
 ;; The markdown-mode package provides a major mode for Emacs for syntax
 ;; highlighting, editing commands, and preview support for Markdown documents.
@@ -1867,10 +1910,28 @@ recent first."
 
 (message "Start loading user-made packages.")
 
+;; [private 2026-11-29] Optional private configuration.
+;; private-post-init.el holds settings that depend on files found only on
+;; my computers, such as packages loaded from local working copies. The file
+;; is not part of the public repository. When it is absent, this form does
+;; nothing, so nobody has to comment out any lines.
+;; To add your own private settings, create private-post-init.el beside this
+;; file. Code in it runs at this point. To run code after the rest of this
+;; file has loaded, add it to `after-init-hook' from inside that file.
+(let ((private-init (expand-file-name "private-post-init.el"
+                                      minimal-emacs-user-directory)))
+  (if (file-readable-p private-init)
+      (condition-case err
+          (load private-init nil 'nomessage)
+        (error
+         (display-warning 'private-init
+                          (format "Error while loading %s: %s"
+                                  private-init (error-message-string err))
+                          :error)))
+    (message "No private-post-init.el found. Skipping private configuration.")))
 
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/transcript-processor")
-(require 'transcript-processor)
-(setq transcript-processor-csv-file "~/6112MooersLabGitHubLabRepos/transcript-processor/replacements.csv")
+
+;; [private 2026-11-29] transcript-processor moved to private-post-init.el.
 
 
 ; (use-package expand-contractions
@@ -1932,28 +1993,23 @@ recent first."
 (add-hook 'latex-mode-hook #'latex-structure-mode) ; built-in mode
 
 
+;; [fold-switch 2026-11-29] The C-c f prefix is bound in the mode's own
+;; keymap and not globally. list-manager, which loads later, binds C-c f
+;; globally to `list-manager-carry-forward-todos', and that overwrote the
+;; global prefix. A minor mode keymap outranks a global binding, so in LaTeX
+;; buffers C-c f is now the fold prefix.
 (use-package latex-fold-subsections
   :straight (latex-fold-subsections :type git :host github
                                     :repo "MooersLab/latex-fold-subsection-el")
   :hook (LaTeX-mode . latex-fold-subsections-mode)
-  :bind-keymap ("C-c f" . latex-fold-subsections-command-map))
+  :config
+  (define-key latex-fold-subsections-mode-map (kbd "C-c f")
+              'latex-fold-subsections-command-map))
 
 
-(with-eval-after-load 'org
-  (load-file "~/6112MooersLabGitHubLabRepos/mooerslab-functions-el/mooers-org-table-clear.el")
-  (keymap-set org-mode-map "C-c C-x k" #'mooers/org-table-clear-row-right)
-  (keymap-set org-mode-map "C-c C-x K" #'mooers/org-table-clear-except-first-column)
-  (keymap-set org-mode-map "C-c C-x y" #'mooers/org-table-fill-row-right))
-                                        ; #+CAPTION: How the two keys behave.
-                                        ; #+ATTR_LATEX: :booktabs t :center t
-                                        ; | Keys | Effect |
-                                        ; |-----------------+---------------------------------------------------------------|
-                                        ; | =C-c C-x k= | Clear the cells to the right of the current cell, keeping it |
-                                        ; | =C-u C-c C-x k= | Clear the current cell and everything to its right |
-                                        ; | =C-c C-x K= | Clear the whole table except the first column and label row |
-                                        ; | =C-c C-x y= | Paster current cell content in the cells to the right |
+;; [private 2026-11-29] The Org table clearing commands moved to private-post-init.el.
 
-(load-file "~/6112MooersLabGitHubLabRepos/mooerslab-functions-el/mooerslab.el")
+;; [private 2026-11-29] mooerslab.el moved to private-post-init.el.
 
                                         ; (use-package mooerslab
                                         ;   :straight (mooerslab :type git :host github
@@ -1961,7 +2017,7 @@ recent first."
                                         ;              :files ("mooerslab.el"))
                                         ;   :demand t)
 
-(load-file "~/6114BlaineMooersLabGitHubRepos/private-homemade-functions-elisp/private-homemade-functions.el")
+;; [private 2026-11-29] private-homemade-functions moved to private-post-init.el.
 
 (use-package bibexport
   :straight (bibexport :type git :host github
@@ -1975,11 +2031,9 @@ recent first."
                            :files ("beamer-slides.el"))
   :demand t)
 
-(load-file "~/6112MooersLabGitHubLabRepos/move-lines/move-lines.el")
+;; [private 2026-11-29] move-lines, insert-checked, and extract-keybindings moved to private-post-init.el.
 
-(load-file "~/6112MooersLabGitHubLabRepos/insert-checked/insert-checked.el")
 
-(load-file "~/6112MooersLabGitHubLabRepos/extract-keybindings/extract-keybindings.el")
 
 (use-package list-manager
   :straight (list-manager :type git :host github
@@ -1987,9 +2041,7 @@ recent first."
                           :files ("list-manager.el"))
   :demand t)
 
-(load-file "~/6112MooersLabGitHubLabRepos/bibtex-add-pubmed-ids/bibtex-add-pubmed-ids.el")
-(setq bibtex-add-pubmed-ids-file "~/globalbibtex/global.bib")
-(setq bibtex-add-pubmed-ids-email "blaine-mooers@ou.edu")
+;; [private 2026-11-29] bibtex-add-pubmed-ids moved to private-post-init.el.
 
 
 ;; M-x doi-pdf-fetch, then give it a DOI or a doi.org URL. If the cursor is on a DOI, that DOI is offered as the default.
@@ -2134,7 +2186,7 @@ recent first."
                                         ;
                                         ;
                                         ;
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/tenKprojects")
+;; [private 2026-11-29] The tenKprojects load path moved to private-post-init.el.
                                         ;
 
 
@@ -2216,34 +2268,24 @@ recent first."
                             :files ("rename-chapter.el"))
   :demand t)
 
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/beamer-section-fold")
-(require 'beamer-section-fold)
+;; [private 2026-11-29] beamer-section-fold moved to private-post-init.el.
 
                                         ; (add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/org-transient-generator")
                                         ; (require 'org-transient-generator)
                                         ; (setq org-transient-generator-menu-file "~/org/menus.org")
 
 
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/effort-summary-el")
-(require 'effort-summary)
-(setq effort-summary-db-path (expand-file-name "~/6003TimeTracking/cb/mytime.db"))
+;; [private 2026-11-29] effort-summary moved to private-post-init.el.
 
 
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/align-latex-items")
-(require 'align-latex-items)
-(setq align-latex-items-min-spacing 2)
+;; [private 2026-11-29] align-latex-items moved to private-post-init.el.
 
 
                                         ; (add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/org-roam-folgezettel")
                                         ; (require 'org-roam-folgezettel)
 
 
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/wallpaper-generator")
-(require 'wallpaper-generator)
-(setq wallpaper-source-file "~/org/emacs-keybindings-source.org")
-(setq wallpaper-output-file "~/EmacsWallPaper/EmacsCheatSheet_FRIENDLY.org")
-(setq wallpaper-background-image "~/Pictures/ChineseWall/ChineseWall3.png")
-(message "wallpaper-generator.")
+;; [private 2026-11-29] wallpaper-generator moved to private-post-init.el.
 (message "Stop loading user-made packages.")
 
 
@@ -2441,6 +2483,12 @@ Run with the C-c o f keybinding, then type the path at the prompt."
 
 ;; Current line /total lines in buffer in mode line
 ;; https://stackoverflow.com/questions/8190277/how-do-i-display-the-total-number-of-lines-in-the-emacs-modeline
+;; [mode-line 2026-11-29] Declare the variable so the mode line does not
+;; signal void-variable before the first file is opened. It is buffer-local,
+;; so each buffer keeps its own line count.
+(defvar-local my-mode-line-buffer-line-count nil
+  "Total number of lines in the current buffer, as a string, or nil.")
+
 (setq-default mode-line-format
               '("  " mode-line-modified
                 (list 'line-number-mode "  ")
@@ -2986,37 +3034,49 @@ interactively with M-x or a bound key."
 (setq outline-regexp "\\\\\\(part\\|chapter\\|section\\|subsection\\|subsubsection\\|paragraph\\|subparagraph\\)")
 
 
-;; [autoslip 2026-11-25] Both packages load from the local repos while they are
-;; under development. `:straight nil' is required because
-;; `straight-use-package-by-default' is t in pre-init.el.
-;; After the autoslip-roam changes are pushed to GitHub, the first form can go
-;; back to this recipe:
-;;   :straight (autoslip-roam :type git :host github :repo "MooersLab/autoslip-roam")
+;; [autoslip 2026-11-28] Both packages are installed by straight from their
+;; public GitHub repositories. The three autoslip-roam forms repeat one
+;; identical recipe because the three libraries live in the same repository.
+;; To return to a local working copy, replace the recipe with `:straight nil'
+;; and `:load-path "~/6112MooersLabGitHubLabRepos/autoslip-roam"'.
 (use-package autoslip-roam
-  :straight nil
-  :load-path "~/6112MooersLabGitHubLabRepos/autoslip-roam"
+  :straight (autoslip-roam :type git :host github
+                           :repo "MooersLab/autoslip-roam"
+                           :files ("autoslip-roam.el"
+                                   "autoslip-roam-nav.el"
+                                   "autoslip-roam-html.el"
+                                   "autoslip-subtree-notes-generator.el"))
   :after org-roam
   :config (autoslip-roam-mode 1))
 
 ;; [autoslip 2026-11-25] Transient menu for walking the folgezettel hierarchy.
 ;; C-c n v starts at the note at point. C-u C-c n v starts at the roots.
 (use-package autoslip-roam-nav
-  :straight nil
-  :load-path "~/6112MooersLabGitHubLabRepos/autoslip-roam"
+  :straight (autoslip-roam :type git :host github
+                           :repo "MooersLab/autoslip-roam"
+                           :files ("autoslip-roam.el"
+                                   "autoslip-roam-nav.el"
+                                   "autoslip-roam-html.el"
+                                   "autoslip-subtree-notes-generator.el"))
   :commands autoslip-roam-nav
   :bind ("C-c n v" . autoslip-roam-nav))
 
 ;; [autoslip 2026-11-25] Browser dashboard of the folgezettel hierarchy.
 ;; C-c n h writes the page and opens it in the web browser.
 (use-package autoslip-roam-html
-  :straight nil
-  :load-path "~/6112MooersLabGitHubLabRepos/autoslip-roam"
+  :straight (autoslip-roam :type git :host github
+                           :repo "MooersLab/autoslip-roam"
+                           :files ("autoslip-roam.el"
+                                   "autoslip-roam-nav.el"
+                                   "autoslip-roam-html.el"
+                                   "autoslip-subtree-notes-generator.el"))
   :commands (autoslip-roam-html-open autoslip-roam-html-export)
   :bind ("C-c n h" . autoslip-roam-html-open))
 
 (use-package autoslip-noter
-  :straight nil
-  :load-path "~/6112MooersLabGitHubLabRepos/autoslip-noter"
+  :straight (autoslip-noter :type git :host github
+                            :repo "MooersLab/autoslip-noter"
+                            :files ("autoslip-noter.el"))
   :after (autoslip-roam org-noter)
   :custom
   ;; The bridge uses its own capture template. The "l" template in
@@ -3440,7 +3500,10 @@ interactively with M-x or a bound key."
       corfu-auto-delay 0.4)
 
 
+;; [warnings 2026-11-29] Emacs 31 and later draw the corfu popup in terminal
+;; frames without help, so corfu-terminal is installed only on older versions.
 (use-package corfu-terminal
+  :if (< emacs-major-version 31)
   :straight t
   :after corfu
   :config
@@ -3857,7 +3920,7 @@ Bibliography: [[cite:%s]]" citekey)))
   ;; (setq ebib-file-associations
   ;;     '(("pdf" . (lambda (file) (find-file file) (pdf-view-mode)))))
   (setq ebib-preload-bib-files (quote ("~/globalbibtex/global.bib")))
-  (setq ebib-notes-directory (expand-file-name "~/6114BlaineMooersLabGitHubRepos/DenoteNotes/Notes/eabNotes"))
+  ;; [private 2026-11-29] The setting of ebib-notes-directory moved to private-post-init.el.
   (setq ebib-notes-file-extension "org")  ; or "txt" if you prefer  No note include the period.
   (setq ebib-notes-template "* %T\n:PROPERTIES:\n:CREATED: %t\n:END:\n\n")
   (setq ebib-reading-list-file (expand-file-name "~/0papersLabeled/readingList.org"))
@@ -5173,32 +5236,16 @@ This covers both texlab and LTeX+, so a config change reaches each one."
 (message "Start M package configurations")
 ;;; M
 
-;; Add your local lisp directory to load-path
-(add-to-list 'load-path "~/6114BlaineMooersLabGitHubRepos/quiz-manager-el")
-(require 'quiz-manager)
+;; [private 2026-11-29] quiz-manager moved to private-post-init.el.
                                         ; (add-to-list 'Info-directory-list
                                         ;                (file-name-directory (locate-library "quiz-manager")))
 
-(setq quiz-manager-db-list
-      '("/6114BlaineMooersLabGitHubRepos/6232qtmux/qtmux.db"
-        "~/6238qClaudeCode/qClaudeCode.db"
-        "~/6250qemacs/qemacs.db"
-        "~/6114BlaineMooersLabGitHubRepos/qqcr-el"
-        "~/6114BlaineMooersLabGitHubRepos/eqlib-el"
-        "~/6114BlaineMooersLabGitHubRepos/6286qproteins"
-        "~/6286qproteins/qproteins.db"))
 
 
 
 
 ;; (setq quiz-manager-table-list '("DNPH1" "DUSP1" "HA" "N9" "P22L" "REH2" "RET" "T4L"))
 
-;; Define C-c q as a prefix key
-(define-prefix-command 'quiz-manager-map)
-(global-set-key (kbd "C-c q") 'quiz-manager-map)
-
-;; Now bind the function to C-c q a
-(define-key quiz-manager-map (kbd "a") 'quiz-manager-add-entry)
 (with-eval-after-load 'markdown-mode
   (define-key markdown-mode-map (kbd "M-<up>") 'markdown-move-item-up)
   (define-key markdown-mode-map (kbd "M-<down>") 'markdown-move-item-down))
@@ -5649,14 +5696,20 @@ This covers both texlab and LTeX+, so a config change reaches each one."
                (start-pos (point)))
 
           (forward-line 1)
-          (let ((search-regex (concat "^[[:space:]]*\\\\\\("
-                                      (if (<= section-level 1) "part\\|" "")
-                                      (if (<= section-level 2) "chapter\\|" "")
-                                      (if (<= section-level 3) "section\\|" "")
-                                      (if (<= section-level 4) "subsection\\|" "")
-                                      (if (<= section-level 5) "subsubsection\\|" "")
-                                      (if (<= section-level 6) "paragraph" "")
-                                      "\\)\\*?{")))
+          ;; [fold-fix 2026-11-29] A heading is closed by the next heading of
+          ;; the same or a higher level. The earlier test was inverted, so a
+          ;; section ended at its first subsection and seemed not to fold.
+          (let* ((levels '(("part" . 1) ("chapter" . 2) ("section" . 3)
+                           ("subsection" . 4) ("subsubsection" . 5)
+                           ("paragraph" . 6)))
+                 (closers (delq nil
+                                (mapcar (lambda (entry)
+                                          (when (<= (cdr entry) section-level)
+                                            (car entry)))
+                                        levels)))
+                 (search-regex (concat "^[[:space:]]*\\\\\\("
+                                       (mapconcat #'identity closers "\\|")
+                                       "\\)\\*?[[{]")))
             (if (re-search-forward search-regex nil t)
                 (setq section-end (match-beginning 0))
               (setq section-end (point-max))))
@@ -5685,31 +5738,36 @@ This covers both texlab and LTeX+, so a config change reaches each one."
             (when (re-search-forward frame-end-regex nil t)
               (latex-fold-create-fold frame-start (point) title))))))))
 
+;; [unfold-fix 2026-11-29] The earlier version looked for a fold only at the
+;; cursor position. The hidden text starts on the line below the heading, so
+;; with the cursor on the heading no fold was found, and a second fold was
+;; stacked on the first. This version checks the whole heading line and the
+;; start of the next line.
 (defun latex-fold-toggle-at-point ()
-  "Toggle fold at point."
+  "Toggle the fold that belongs to the line at point."
   (interactive)
-  (let ((overlays-at-point (overlays-at (point)))
-        (folded nil))
-
-    ;; Check if point is in a fold
-    (dolist (ov overlays-at-point)
-      (when (or (overlay-get ov 'latex-fold) (overlay-get ov 'latex-fold-marker))
-        (setq folded t)
-        ;; Remove all related overlays
-        (let ((start (overlay-start ov))
-              (end (overlay-end ov)))
-          (dolist (all-ov latex-folding-overlays)
-            (when (and (overlay-buffer all-ov)
-                       (or (and (>= (overlay-start all-ov) start)
-                                (<= (overlay-start all-ov) end))
-                           (and (>= (overlay-end all-ov) start)
-                                (<= (overlay-end all-ov) end))
-                           (eq all-ov ov)))
-              (delete-overlay all-ov)
-              (setq latex-folding-overlays (delq all-ov latex-folding-overlays)))))))
-
-    ;; If not folded, try to create a fold
-    (unless folded
+  (let* ((probe-start (line-beginning-position))
+         (probe-end (min (point-max) (+ 2 (line-end-position))))
+         (hits (delq nil
+                     (mapcar (lambda (ov)
+                               (when (or (overlay-get ov 'latex-fold)
+                                         (overlay-get ov 'latex-fold-marker))
+                                 ov))
+                             (overlays-in probe-start probe-end)))))
+    (if hits
+        ;; Folded. Remove the fold and every fold nested inside it.
+        (let ((start (apply #'min (mapcar #'overlay-start hits)))
+              (end (apply #'max (mapcar #'overlay-end hits))))
+          (dolist (ov (copy-sequence latex-folding-overlays))
+            (when (and (overlay-buffer ov)
+                       (<= start (overlay-end ov))
+                       (>= end (overlay-start ov)))
+              (delete-overlay ov)))
+          (setq latex-folding-overlays
+                (delq nil
+                      (mapcar (lambda (ov) (when (overlay-buffer ov) ov))
+                              latex-folding-overlays))))
+      ;; Not folded. Try to create a fold.
       (latex-fold-section-at-point))))
 
 (defun latex-fold-all-sections ()
@@ -5745,8 +5803,12 @@ This covers both texlab and LTeX+, so a config change reaches each one."
             map))
 
 ;; Enable for LaTeX modes
-(add-hook 'LaTeX-mode-hook 'latex-custom-fold-mode)
-(add-hook 'latex-mode-hook 'latex-custom-fold-mode)
+;; [fold-switch 2026-11-29] Not enabled by default any more. The
+;; latex-fold-subsections package on C-c f handles section folding. This
+;; older mode is still defined, and M-x latex-custom-fold-mode turns it on in
+;; a buffer, for example to fold beamer frames.
+;; (add-hook 'LaTeX-mode-hook 'latex-custom-fold-mode)
+;; (add-hook 'latex-mode-hook 'latex-custom-fold-mode)
 
 (add-hook 'LaTeX-mode-hook
           (lambda ()
@@ -7372,8 +7434,11 @@ Toggle it with \\[my/pdf-toggle-skim].")
                                         ;   (erase-buffer)
                                         ;   (insert "Hello world"))
 
-(when (and (display-graphic-p) (posframe-workable-p))
-  (posframe-show my-posframe-buffer :position (point)))
+;; [posframe 2026-11-29] Disabled. This test form opened an empty child frame
+;; during startup. Startup stopped at this point on 2026-11-29, and
+;; perspective saved the child frame as a one-cell dedicated window.
+;; (when (and (display-graphic-p) (posframe-workable-p))
+;;   (posframe-show my-posframe-buffer :position (point)))
 
                                         ; (when (posframe-workable-p)
                                         ;   (posframe-show my-posframe-buffer
@@ -7498,7 +7563,12 @@ Toggle it with \\[my/pdf-toggle-skim].")
 
   :config
   ;; Auto-save perspective state on exit
-  (add-hook 'kill-emacs-hook #'persp-state-save)
+  ;; [gui-guard 2026-11-29] Save only from GUI Emacs, so a terminal session
+  ;; cannot overwrite the GUI window layout.
+  (add-hook 'kill-emacs-hook
+            (lambda ()
+              (when (display-graphic-p)
+                (persp-state-save))))
 
   :init
   (persp-mode))
@@ -7508,30 +7578,18 @@ Toggle it with \\[my/pdf-toggle-skim].")
           (lambda ()
             ;; [port] changed. The old lines read ~/minimal-emacs.d/perspective-state, which is an empty
             ;; directory. The state file is saved to persp-state-default-file, under var/.
-            (when (file-regular-p persp-state-default-file)
-              (persp-state-load persp-state-default-file))))
+            ;; [gui-guard 2026-11-29] Load only in GUI Emacs. A failed restore
+            ;; is reported as a message and does not stop startup.
+            (when (and (display-graphic-p)
+                       (file-regular-p persp-state-default-file))
+              (condition-case err
+                  (persp-state-load persp-state-default-file)
+                (error
+                 (message "Perspective state not restored: %s"
+                          (error-message-string err)))))))
 
 
-;; package is loaded near the top.
-(require 'tenKprojects)
-
-;; Enable tenKprojects mode
-(tenK-mode 1)
-
-;; Basic settings (customize as needed)
-(setq tenK-projects-directory "~/")
-(setq tenK-project-registry-file "~/org/project-registry.org")
-(setq tenK-auto-add-markers t)
-(setq tenK-use-perspectives t)
-
-;; Optional: Add custom keybindings
-(with-eval-after-load 'tenKprojects
-  ;; Add any additional custom keybindings here
-  (global-set-key (kbd "C-c P") #'tenK-projects-menu)
-
-  ;; Quick jump to specific categories
-  (global-set-key (kbd "C-c M-m") #'tenK-list-manuscripts)
-  (global-set-key (kbd "C-c M-t") #'tenK-list-teaching))
+;; [private 2026-11-29] tenKprojects moved to private-post-init.el.
 
 (message "Finished P package configurations.")
 
@@ -7575,19 +7633,7 @@ Toggle it with \\[my/pdf-toggle-skim].")
 (require 'recursive-narrow)
 
 ;; >>> Ported from ~/e30fewpackages/init.el, source lines 7166 to 7181.
-(add-to-list 'load-path (expand-file-name "~/6112MooersLabGitHubLabRepos/relabel-paper-pdf"))
-(require 'relabel-paper-pdf)
-;; Optional: customize settings
-;; relabel-paper-pdf configuration
-(setq relabel-paper-pdf-python-executable "/opt/local/bin/python3")
-(setq relabel-paper-pdf-source-directory (expand-file-name "~/paperProcessing"))
-(setq relabel-paper-pdf-destination-directory (expand-file-name "~/0papersLabeled"))
-(setq relabel-paper-pdf-bib-file (expand-file-name "~/globalbibtex/global.bib"))
-
-
-(setq relabel-paper-pdf-destination-directory "~/0papersLabeled")
-;; Run setup to ensure dependencies
-(relabel-paper-pdf-setup)
+;; [private 2026-11-29] relabel-paper-pdf moved to private-post-init.el.
 
 
 (message "Finished R package configurations.")
@@ -7765,26 +7811,10 @@ Toggle it with \\[my/pdf-toggle-skim].")
 
 (require 'transient)
 
-(transient-define-prefix quiz-manager-transient ()
-  "Quiz-manager related commands."
-  [["Actions"
-    ("a" "Add entry" quiz-manager-add-entry)
-    ("d" "Diagnose" quiz-manager-diagnose)]
-   ["Database"
-    ("v" "View entries" quiz-manager-view-entries)
-    ("c" "Change-database" quiz-manager-change-database)
-    ("l" "List categories" quiz-manager-list-categories)
-    ("r" "Clear db table history" quiz-manager-clear-db-table-history)
-    ("n" "List categories with counts" quiz-manager-list-categories-with-counts)]])
-
-(global-set-key (kbd "C-c q") 'quiz-manager-transient)
+;; [private 2026-11-29] The quiz-manager transient menu moved to private-post-init.el.
 
 
-;;; projects-transients
-;; Note that the projects.org file is edited to customized the resulting menu.
-(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/projects-transient-el/")
-(require 'projects-transient)
-(global-set-key (kbd "C-c p" ) 'projects-transient)
+;; [private 2026-11-29] projects-transient moved to private-post-init.el.
 
                                         ; ;;; transient-reading-list
                                         ; ;; Note that the readling-list.org file is edited to customized the resulting menu.
@@ -7851,8 +7881,11 @@ Toggle it with \\[my/pdf-toggle-skim].")
 (customize-set-variable 'treesit-font-lock-level 3)
 
 
-(use-package treesit-fold
-  :straight (treesit-fold :type git :host github :repo "emacs-tree-sitter/treesit-fold"))
+;; [warnings 2026-11-29] Disabled. treesit-fold is already installed and
+;; configured near the top of this file. This second form gave straight a
+;; different recipe for the same package, which produced a warning.
+;; (use-package treesit-fold
+;;   :straight (treesit-fold :type git :host github :repo "emacs-tree-sitter/treesit-fold"))
 
 
 (message "Finished T package configurations.")
@@ -7966,7 +7999,7 @@ buffer holds only the freshly transcribed text."
                                :repo "MooersLab/text-replacements-el"
                                :files (:defaults "text-replacements.csv"))
   :bind-keymap ("C-c t" . text-replacements-command-map))
-(setq text-replacements-csv-file "~/6112MooersLabGitHubLabRepos/whisper-dvr/skills/voice-in-replacements/data/replacements.csv")
+;; [private 2026-11-29] The setting of text-replacements-csv-file moved to private-post-init.el.
 
 (defun my/whisper-text-replacements ()
   "Apply the text replacements table to the whisper.el transcription buffer.
@@ -8035,14 +8068,7 @@ buffer holds only the freshly transcribed text."
 
 
 
-;; These replacement tables are personal data. The whisper-dvr repository ignores them
-;; in git (except contractions.csv), so they stay in the local working copy.
-(let ((data "~/6112MooersLabGitHubLabRepos/whisper-dvr/skills/voice-in-replacements/data/"))
-  (setq whisper-dvr-replacements-file (concat data "replacements.csv")
-        whisper-dvr-replacements-extra-files
-        (list (concat data "contractions.csv")
-              (concat data "whisper-extra.csv"))
-        whisper-dvr-replacements-deny-file (concat data "deny.txt")))
+;; [private 2026-11-29] The whisper-dvr replacement table paths moved to private-post-init.el.
 
                                         ; (setq whisper-dvr-sd-card-directory
                                         ;       "/Volumes/MEMORY CARD/private/SONY/REC_FILE/FOLDER01")
