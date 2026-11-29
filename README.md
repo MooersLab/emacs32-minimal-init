@@ -26,7 +26,7 @@ brew install emacs-plus@32
 
 # Installing this configuration
 
-The configuration expects to live in `~/minimal-emacs.d`, because `pre-early-init.el` sets that path.
+The configuration expects to live in `~/minimal-emacs.d` because `pre-early-init.el` sets that path.
 Edit the path in `pre-early-init.el` if you prefer another folder.
 
 ```bash
@@ -34,10 +34,12 @@ git clone https://github.com/MooersLab/emacs32-minimal-init.git ~/minimal-emacs.
 ```
 
 Then start Emacs with the `e32m` alias described below.
-The first start takes several minutes, because straight.el clones and builds about 270 packages.
+The first start takes several minutes because straight.el clones and builds about 270 packages.
 Later starts are much faster.
-Git must be installed.
+
+Git must be installed beforehand.
 Several packages also call external programs, such as aspell, fswatch, and ltex-ls-plus.
+These programs can be installed with Homebrew or MacPorts.
 A package whose program is missing reports this in the `*Messages*` or `*Warnings*` buffer.
 
 # Files
@@ -142,11 +144,12 @@ alias e32mMake="make EMACS=$(brew --prefix emacs-plus@32)/Emacs.app/Contents/Mac
 ```
 
 The `e32m` alias starts the GUI, and the `e32mnw` alias starts Emacs in the terminal.
-On a Mac keyboard in the terminal, the Option key serves as Meta.
+On a Mac keyboard, the Option key serves as Meta in the terminal.
+The configuration also supports using the Alt (or Command) key as the Meta key, too.
 
 # Notes on saved sessions
 
-easysession and perspective save the window layout when Emacs exits and restore it at the next start.
+The packages easysession and perspective save the window layout when Emacs exits and restore it at the next start.
 In this configuration, both do so only in GUI sessions.
 A layout saved from a terminal session does not fit a GUI frame, and the reverse is also true.
 Terminal sessions therefore start with a plain layout and leave the saved GUI layout untouched.
