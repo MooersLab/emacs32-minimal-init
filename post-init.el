@@ -2048,15 +2048,14 @@ recent first."
 
 
 
-(add-to-list 'load-path "~/e30fewpackages/testing")
-(require 'doi-pdf-labeled)
+;; [private 2026-11-29] doi-pdf-labeled moved to private-post-init.el.
                                         ; It looks for an entry with the same DOI in =~/globalbibtex/global.bib= and =~/Documents/global.bib=. If it finds one, it reuses that citekey so the PDF name matches the entry's =file= field.
                                         ; If there is no entry, it builds =LastNameFirstAuthorYEARTitleInPascalCase= from the CrossRef record. Accents are removed, HTML tags are dropped from titles, and apostrophes are deleted. For example, García-Ruiz becomes =GarciaRuiz2016…=, and "Raoult's law" becomes =RaoultsLaw…=.
                                         ; It tries each open-access PDF link that Unpaywall lists, then any PDF links the publisher deposited with CrossRef. A download is kept only if the file really is a PDF, so a paywall login page is never saved under a PDF name.
                                         ; It saves the file as =~/0papersLabeled/CITEKEY.pdf=. An existing file is left alone unless you run the command with =C-u=.
                                         ; If no free PDF exists, it opens the article's DOI page in your browser and puts =CITEKEY.pdf= on the kill ring. You can then download the PDF through your library access and paste the name when you save it.
 
-(require 'list-dois-missing-entries)
+;; [private 2026-11-29] list-dois-missing-entries moved to private-post-init.el.
 
 ;; M-x list-dois-missing-entries asks for the source of the reference list. That can be an article web page URL, a PDF URL, or a PDF file on your computer. From Lisp, the call returns the list of DOIs whose entries were added.
 
@@ -2089,11 +2088,7 @@ recent first."
 
 
 ;; >>> Ported from ~/e30fewpackages/init.el, source lines 490 to 1407.
-;; [port] was (expand-file-name "lisp" user-emacs-directory); that now resolves under var/.
-(add-to-list 'load-path "~/e30fewpackages/lisp")
-(require 'org-sort-checklist)
-(with-eval-after-load 'org
-  (define-key org-mode-map (kbd "C-c s c") #'org-sort-checklist))
+;; [private 2026-11-29] org-sort-checklist moved to private-post-init.el.
 
 
 
@@ -2215,12 +2210,10 @@ recent first."
 
 
 
-(add-to-list 'load-path "~/4583syncJournalsBib")
-(require 'sync-journals-bib)
+;; [private 2026-11-29] sync-journals-bib moved to private-post-init.el.
 
 
-(add-to-list 'load-path (expand-file-name "~/.local/share/emacs/site-lisp"))
-(require 'mab-org)
+;; [private 2026-11-29] mab-org and its C-c o keys moved to private-post-init.el.
 
 ;; First, define the prefix key map if it doesn't exist
 (unless (keymapp (lookup-key global-map (kbd "C-c o")))
@@ -2233,12 +2226,8 @@ recent first."
 (define-key (lookup-key global-map (kbd "C-c o")) (kbd "p") 'paper-pdf)
 
                                         ; ;; Now bind the function to C-c o  to m for mooerslab-mab-wrap-citar-citekey-and-create-abibnotes
-(define-key (lookup-key global-map (kbd "C-c o")) (kbd "w") 'mab-wrap-citar-citekey-and-create-abibnote-org)
                                         ; ;; The region could be in a scratch buffer so no org on the end.
-(define-key (lookup-key global-map (kbd "C-c o")) (kbd "W") 'mab-wrap-citar-citekeys-in-region)
                                         ; ;; Search for matching search terms in global.bib.
-(define-key (lookup-key global-map (kbd "C-c o")) (kbd "s") 'mab-return-matching-citar-citekeys-org)
-(define-key (lookup-key global-map (kbd "C-c o")) (kbd "n") 'mab-create-project-org)
 
 
 
@@ -2254,13 +2243,9 @@ recent first."
                                         ;   #'mab-create-project-org)
                                         ;
 
-(add-to-list 'load-path "~/4550suggest-keybinding")
-(require 'suggest-keybinding)
+;; [private 2026-11-29] suggest-keybinding moved to private-post-init.el.
 
-(add-to-list 'load-path "~/4576ElispCodeSmells")
-(require 'code-smells)
-(add-hook 'emacs-lisp-mode-hook #'code-smells-mode)
-(message "Required code-smells.")
+;; [private 2026-11-29] code-smells moved to private-post-init.el.
 
 (use-package rename-chapter
   :straight (rename-chapter :type git :host github
@@ -2309,7 +2294,7 @@ Run with the C-c o f keybinding, then type the path at the prompt."
 
 
 (message "Load external packages.")
-(load-file "~/e30fewpackages/ews.el")
+;; [private 2026-11-29] ews.el moved to private-post-init.el.
 
 
 ;;;; Candidates for mooerslab.el
@@ -3099,8 +3084,7 @@ interactively with M-x or a bound key."
 
 ;;; B
 ;;;; bibitem-generate
-(straight-use-package
- `(bibitem-generate :type git :local-repo ,(expand-file-name "~/e30fewpackages/my-packages/bibitem-generate")))
+;; [private 2026-11-29] bibitem-generate moved to private-post-init.el.
 
 
 ;;;; bibtex
@@ -3905,9 +3889,7 @@ Bibliography: [[cite:%s]]" citekey)))
 
 
 ;;; easy-find
-;; source https://github.com/emacselements/easy-find
-(add-to-list 'load-path "~/e30fewpackages/manual-install/easy-find")
-(require 'easy-find)
+;; [private 2026-11-29] easy-find moved to private-post-init.el.
 
 ;;; ebib
 ;; See https://github.com/Vidianos-Giannitsis/Dotfiles/blob/master/emacs/.emacs.d/libs/zettelkasten.org#ebib for more customization ideas.
@@ -3999,8 +3981,7 @@ into a date representation, return nil."
 
 
 ;;;; ediff
-(straight-use-package
- '(my-ediff :type git :local-repo "~/e30fewpackages/manual-install/my-ediff"))
+;; [private 2026-11-29] my-ediff moved to private-post-init.el.
 
 
 (use-package ef-themes
@@ -4674,8 +4655,7 @@ into a date representation, return nil."
 ;; (add-hook 'org-mode-hook #'grip-mode)
 
 
-(add-to-list 'load-path "~/e30fewpackages/manual-install/gptel-inline")
-(require 'gptel-inline)
+;; [private 2026-11-29] gptel-inline moved to private-post-init.el.
 
 (message "Finished gptel configuration")
 
@@ -7472,36 +7452,7 @@ Toggle it with \\[my/pdf-toggle-skim].")
   :straight t
   :after hydra)
 
-;;;; my-hydras
-;; Load my own hydras from ~/e30fewpackages/my-hydras/my-hydras.el.
-;; The file ends with (provide 'my-hydras), so use-package can load it
-;; by name.  It sets these global keys:
-;;   C-c 0  hydra-of-hydras (the menu of all hydras)
-;;   C-c 3  hydra-engine (search engines)
-;;   C-c 4  hydra-of-org-roam
-;;   C-c 5  hydra-of-zetteldesk
-;;   C-c 7  hydra-overleaf-books
-;;   C-c 8  hydra-overleaf-journal-articles
-;;   <f9>   df-hydra-markdown-mode
-(defvar my-hydras-file
-  (expand-file-name "~/minimal-emacs.d/my-hydras/my-hydras.el")
-  "File that holds my personal hydras.")
-
-(use-package my-hydras
-  :straight nil
-  :ensure nil  ;; [port] added. Without it, package.el tries to install this from an archive.
-  :load-path "~/minimal-emacs.d/my-hydras"
-  :after hydra
-  :demand t)
-
-;; The hydras call reload-init and reload-hydras.  Define them here
-;; only when another file has not already done so.
-(unless (fboundp 'reload-hydras)
-  (defun reload-hydras ()
-    "Reload my-hydras.el so that edits to the hydras take effect."
-    (interactive)
-    (load-file my-hydras-file)
-    (message "Reloaded %s" my-hydras-file)))
+;; [private 2026-11-29] my-hydras and reload-hydras moved to private-post-init.el.
 
 (unless (fboundp 'reload-init)
   (defun reload-init ()

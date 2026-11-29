@@ -1,0 +1,74 @@
+;;; private-post-init.el --- personal configuration -*- no-byte-compile: t; lexical-binding: t; -*-
+
+;; This is an example. To use it, copy it to the folder that holds
+;; post-init.el and rename the copy to private-post-init.el.
+;;
+;;     cp private-post-init.el.example ~/minimal-emacs.d/private-post-init.el
+;;
+;; post-init.el loads private-post-init.el when the file is present and
+;; skips it when the file is absent. Keep the file out of any public
+;; repository. It is the place for settings that only make sense on your
+;; own computer:
+;;   - packages that you are developing and load from a local folder
+;;   - paths to your own notes, bibliography, and data files
+;;   - your name, e-mail address, and similar personal settings
+;;
+;; The file has two sections.
+;;   EARLY  runs at the point in post-init.el where this file is loaded,
+;;          near the message "Start loading user-made packages."
+;;   LATE   runs from `after-init-hook', after all of post-init.el has
+;;          loaded. Use it for code that needs packages which post-init.el
+;;          sets up further down, such as transient, hydra, or projectile.
+;;
+;; Every form below is commented out. Remove the semicolons from the ones
+;; that you want and edit the paths.
+
+
+;;;; ===================================================================
+;;;; EARLY section
+;;;; ===================================================================
+
+;;; A package under development in a local folder.
+;; (add-to-list 'load-path "~/src/my-package")
+;; (require 'my-package)
+;; (setq my-package-data-file "~/src/my-package/data.csv")
+
+;;; A single file of homemade functions.
+;; (load-file "~/src/my-functions/my-functions.el")
+
+;;; Personal settings.
+;; (setq user-full-name "Your Name")
+;; (setq user-mail-address "you@example.org")
+
+;;; A setting for a package that post-init.el configures later.
+;;; The form waits until that package has loaded.
+;; (with-eval-after-load 'ebib
+;;   (setq ebib-notes-directory (expand-file-name "~/notes/ebib")))
+
+
+;;;; ===================================================================
+;;;; LATE section
+;;;; ===================================================================
+
+(defun my/private-late-init ()
+  "Run the private configuration that needs the rest of post-init.el."
+
+  ;;; A local package that requires transient.
+  ;; (add-to-list 'load-path "~/src/my-menu")
+  ;; (require 'my-menu)
+  ;; (global-set-key (kbd "C-c g") #'my-menu)
+
+  ;;; Personal hydras. They require hydra, which post-init.el installs.
+  ;; (load-file "~/src/my-hydras/my-hydras.el")
+
+  nil)
+
+;; Run the LATE section after startup finishes. When this file is loaded
+;; again in a running session, run it at once.
+(if after-init-time
+    (my/private-late-init)
+  (add-hook 'after-init-hook #'my/private-late-init 90))
+
+(message "Loaded private-post-init.el.")
+
+;;; private-post-init.el ends here
