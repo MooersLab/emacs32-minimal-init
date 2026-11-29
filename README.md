@@ -39,7 +39,7 @@ alias e32mk='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32m -e "(kill-
 
 # Invoking emacsclient to run Emacs in the terminal
 alias e32mnws='"$(brew --prefix emacs-plus@32)/Emacs.app/Contents/MacOS/Emacs" -nw --init-directory ~/minimal-emacs.d --daemon=e32mnw'
-alias e32mt='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32mnw -t'
+alias e32mnwt='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32mnw -t'
 alias e32mnwk='"$(brew --prefix emacs-plus@32)/bin/emacsclient" -s e32mnw  -e "(kill-emacs)"'
 
 # Edit the initialization file
