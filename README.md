@@ -181,4 +181,4 @@ In LaTeX buffers, the `C-c f` prefix folds and unfolds sections with my [latex-f
 
 # Author
 
-Blaine Mooers, Department of Biochemistry and Physiology, University of Oklahoma Health Campus, blaine-mooers@ou.edu.
+Blaine Mooers, Department of Biochemistry and Physiology, University of Oklahoma Health Sciences Center, blaine-mooers@ou.edu.
