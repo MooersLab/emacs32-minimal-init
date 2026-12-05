@@ -162,7 +162,8 @@
   (add-hook 'completion-at-point-functions #'cape-dabbrev)
   (add-hook 'completion-at-point-functions #'cape-file)
   (add-hook 'completion-at-point-functions #'cape-elisp-block))
-
+(with-eval-after-load 'lsp-completion
+(advice-add #'lsp-completion-at-point :around #'cape-wrap-nonexclusive))
 
 ;; Vertico provides a vertical completion interface, making it easier to
 ;; navigate and select from completion candidates (e.g., when `M-x` is pressed).
@@ -2814,6 +2815,16 @@ interactively with M-x or a bound key."
 (use-package async
   :straight t)
 
+;; Config enables completion preview to work in org-mode
+(use-package completion-preview
+    :straight nil
+    :hook (after-init . global-completion-preview-mode)
+    :config
+        (dolist (cmd '(org-self-insert-command
+            org-delete-backward-char
+            paredit-backward-delete))
+(add-to-list 'completion-preview-commands cmd)))
+
 
 
 
@@ -2832,7 +2843,8 @@ interactively with M-x or a bound key."
                                         ; (with-eval-after-load 'org
                                         ; (define-key org-mode-map (kbd "C-c s c") #'org-sort-checklist))
 
-
+(use-package anki-gen
+  :straight (anki-gen :type git :host github :repo "agzam/anki-gen.el"))
 
 
 ;;;; AUCTeX
@@ -3952,13 +3964,17 @@ into a date representation, return nil."
       (time-less-p date timestamp))))
 
 
-                                        ; (use-package eca
-                                        ;   :straight (eca :type git
-                                        ;                  :host github
-                                        ;                  :repo "editor-code-assistant/eca-emacs")
-                                        ;   :init
-                                        ;   ;; You can add your configuration here
-                                        ;   )
+(use-package eca
+  :straight (eca :type git
+                 :host github
+                 :repo "editor-code-assistant/eca-emacs"
+                 :files ("*.el"))
+  :commands (eca eca-restart eca-stop)
+  :custom
+  ;; Put the chat window on the right side of the frame.
+  (eca-chat-window-side 'right)
+  (eca-chat-window-width 0.40))
+(setq eca-chat-custom-model "ollama/qwen4:latest")
 
 
 ;; Emacs startup error related to the xref feature conflict in your straight.el package management setup.
@@ -4001,6 +4017,13 @@ into a date representation, return nil."
 
 ;;;; E
 (message "End E package configurations")
+
+;;;; eca
+(use-package eca
+   :straight (eca :type git :host github :repo "editor-code-assistant/eca-emacs"))
+
+
+
 ;;;; eglot
 (require 'eglot)
 (add-hook 'python-mode-hook 'eglot-ensure)
@@ -4671,6 +4694,19 @@ into a date representation, return nil."
   :demand t
   :straight t)
 
+(use-package posframe :straight t)
+(use-package grammar-card
+    :straight (grammar-card :type git :host github :repo "MooersLab/grammar-card-el")
+    :hook ((org-mode markdown-mode LaTeX-mode text-mode) . grammar-card-mode)
+    :custom
+    (grammar-card-language "en-US"))
+;;; Set LANGUAGETOOL_API_KEY in .zshenv
+ (setq grammar-card-server-url "https://api.languagetoolplus.com"
+          grammar-card-username "you@example.edu"
+          grammar-card-api-key (getenv "LANGUAGETOOL_API_KEY"))
+
+;;; for local hosting (setq grammar-card-server-url "http://localhost:8081")
+
 (message "Finished G packages configurations")
 
 
@@ -4681,6 +4717,14 @@ into a date representation, return nil."
                                         ;   :straight t)
                                         ; (add-hook 'org-mode-hook 'highlight-indent-guides-mode)
                                         ; (add-hook 'prog-mode-hook 'highlight-indent-guides-mode)
+
+(use-package hintsight
+    :straight (hintsight :type git :host github :repo "agzam/hintsight.el")
+    :after completion-preview
+    :config
+    (hintsight-mode)
+(add-hook 'completion-at-point-functions #'hintsight-completion-at-point)
+(setopt completion-preview-sort-function #'hintsight-sort))
 
 (use-package highlight-indent-guides
   :straight t
@@ -5794,6 +5838,12 @@ This covers both texlab and LTeX+, so a config change reaches each one."
           (lambda ()
             (outline-minor-mode)
             (define-key outline-minor-mode-map (kbd "TAB") 'outline-cycle)))
+
+
+
+(use-package occult
+ :straight t)
+
 
 
 (setq org-columns-default-format "%50ITEM(Task) %10CLOCKSUM %16TIMESTAMP_IA")
@@ -7401,6 +7451,20 @@ Toggle it with \\[my/pdf-toggle-skim].")
                                         ; (message "Finished pi-coding-agent configurations.")
 
 
+(straight-use-package '(pdf-text :host github :repo "agzam/pdf-text"))
+(with-eval-after-load 'pdf-view
+  (define-key pdf-view-mode-map (kbd "C-c x") #'pdf-view-as-text))
+
+(with-eval-after-load 'emureader
+  (define-key emureader-mode-map (kbd "C-c x") #'pdf-view-as-text))
+
+(with-eval-after-load 'pdf-text
+  (define-key pdf-text-mode-map (kbd "RET") #'pdf-text-show-in-pdf)
+  (define-key pdf-text-mode-map (kbd "q") #'bury-buffer))
+
+
+
+
 (message "Started popper configurations.")
 (use-package popper
   :straight t)
@@ -7542,6 +7606,14 @@ Toggle it with \\[my/pdf-toggle-skim].")
 
 ;; [private 2026-11-29] tenKprojects moved to private-post-init.el.
 
+
+(use-package prisma
+    :straight (prisma :type git :host github :repo "agzam/prisma.el")
+    :commands (prisma-convert prisma-md-install-grammars)
+    :config
+    (prisma-yank-mode 1)
+    )
+
 (message "Finished P package configurations.")
 
 ;; >>> Ported from ~/e30fewpackages/init.el, source lines 7116 to 7129.
@@ -7566,8 +7638,16 @@ Toggle it with \\[my/pdf-toggle-skim].")
 ;;; R
 (message "Start R package configurations.")
 
+
+
+(use-package remoto)
+
+
                                         ; ;; source:  https://codeberg.ort/divyaranjan/emacs-reader
                                         ; (add-to-list 'load-path "~/minimal-emacs.d/var/manual-install/emacs-reader")
+  
+  
+  
                                         ;    (require 'reader)
 
 (use-package emureader
