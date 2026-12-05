@@ -1900,6 +1900,13 @@ recent first."
         (find-file (cdr (assoc pick choices))))))))
 
 
+(defun open-globalbib ()
+          "Open ~/globalbibtex/global.bib."
+          (interactive)
+          (find-file (expand-file-name "~/globalbibtex/global.bib")))
+(global-set-key (kbd "C-c g") #'globalbib)
+
+
 (defun open-tasks ()
   "Open ~/org/tasks.org."
   (interactive)
@@ -4702,7 +4709,7 @@ into a date representation, return nil."
     (grammar-card-language "en-US"))
 ;;; Set LANGUAGETOOL_API_KEY in .zshenv
  (setq grammar-card-server-url "https://api.languagetoolplus.com"
-          grammar-card-username "you@example.edu"
+          grammar-card-username "bmooers1@gmail.com"
           grammar-card-api-key (getenv "LANGUAGETOOL_API_KEY"))
 
 ;;; for local hosting (setq grammar-card-server-url "http://localhost:8081")
