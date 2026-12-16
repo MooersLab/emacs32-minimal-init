@@ -729,7 +729,7 @@
   :straight t
   :config
   ;; Set direct path to jupyter executable
-  (setq jupyter-executable "/opt/local/bin/jupyter-3.10")
+  (setq jupyter-executable "/opt/local/bin/jupyter-3.12")
 
   ;; Set runtime directory if needed
   (setq jupyter-runtime-directory "~/.local/share/jupyter/runtime")
@@ -1904,7 +1904,14 @@ recent first."
           "Open ~/globalbibtex/global.bib."
           (interactive)
           (find-file (expand-file-name "~/globalbibtex/global.bib")))
-(global-set-key (kbd "C-c g") #'globalbib)
+(global-set-key (kbd "C-c g") #'open-globalbib)
+
+
+(defun open-e32m-post-init ()
+          "Open ~/minimal-emacs.d/post-init.el."
+          (interactive)
+          (find-file (expand-file-name "~/minimal-emacs.d/post-init.el")))
+(global-set-key (kbd "C-c i") #'open-e32m-post-init)
 
 
 (defun open-tasks ()
@@ -2794,18 +2801,11 @@ interactively with M-x or a bound key."
   )
 
 
-
-
-
-
 ;; agent recall
 (use-package agent-recall
   :straight (:host github :repo "Marx-A00/agent-recall")
   :config
   (setq agent-recall-search-paths '("~/4576ElispCodeSmells")))
-
-
-
 
 
 (use-package all-the-icons
@@ -2817,6 +2817,17 @@ interactively with M-x or a bound key."
   :hook (marginalia-mode . all-the-icons-completion-marginalia-setup)
   :init
   (all-the-icons-completion-mode))
+
+
+;;;; anju  
+(use-package anju
+  :ensure t
+  :demand t
+  :config
+  (anju-init))
+(require 'org-mouse)
+(keymap-global-set "C-x 1" #'anju-toggle-one-window)
+
 
 ;;;; async
 (use-package async
@@ -3036,6 +3047,13 @@ interactively with M-x or a bound key."
 
 ;; Set outline-regexp for LaTeX mode
 (setq outline-regexp "\\\\\\(part\\|chapter\\|section\\|subsection\\|subsubsection\\|paragraph\\|subparagraph\\)")
+
+
+(add-to-list 'load-path "~/6112MooersLabGitHubLabRepos/latex-index-pulldown-el")
+(require 'latex-index-pulldown)
+(add-hook 'LaTeX-mode-hook #'latex-index-pulldown-mode)
+(add-hook 'TeX-mode-hook #'latex-index-pulldown-mode)
+
 
 
 ;; [autoslip 2026-11-28] Both packages are installed by straight from their
@@ -4018,17 +4036,6 @@ into a date representation, return nil."
   (setq ef-themes-italic-constructs t)
   (setq ef-themes-to-toggle '(ef-melissa-light ef-melissa-dark))
   (ef-themes-select 'ef-melissa-light))
-;; <<< End of block ported from source lines 1931 to 2784.
-
-
-
-;;;; E
-(message "End E package configurations")
-
-;;;; eca
-(use-package eca
-   :straight (eca :type git :host github :repo "editor-code-assistant/eca-emacs"))
-
 
 
 ;;;; eglot
@@ -4297,7 +4304,9 @@ into a date representation, return nil."
                             "#+title: ${title}\n#+filetags: :project:\n#+date: %U\n")
          :unnarrowed t)))
 
-
+ (use-package ess
+   :straight t
+   :init (require 'ess-site))
 
 
 
@@ -4701,6 +4710,9 @@ into a date representation, return nil."
   :demand t
   :straight t)
 
+;; Grammar-card accepts suggestion with RET or TAB
+(setq grammar-card-ret-accepts t
+        grammar-card-quick-accept-keys '("TAB"))
 (use-package posframe :straight t)
 (use-package grammar-card
     :straight (grammar-card :type git :host github :repo "MooersLab/grammar-card-el")
@@ -4711,6 +4723,8 @@ into a date representation, return nil."
  (setq grammar-card-server-url "https://api.languagetoolplus.com"
           grammar-card-username "bmooers1@gmail.com"
           grammar-card-api-key (getenv "LANGUAGETOOL_API_KEY"))
+
+
 
 ;;; for local hosting (setq grammar-card-server-url "http://localhost:8081")
 
@@ -4882,6 +4896,19 @@ into a date representation, return nil."
 
 (message "Started L packages configurations")
 ;;; L
+
+;;; Latex-babel-el
+
+(use-package latex-babel
+  :straight (:type git :host github
+             :repo "MooersLab/latex-babel-el"
+             :files ("*.el" "latex-babel.sty"))
+  :hook ((LaTeX-mode latex-mode) . latex-babel-mode)
+  :config
+  (org-babel-do-load-languages 'org-babel-load-languages
+                               '((python . t) (R . t) (shell . t) (emacs-lisp . t))))
+
+
 ;;;; llm
 (use-package llm
   :straight t)
@@ -6049,6 +6076,10 @@ This covers both texlab and LTeX+, so a config change reaches each one."
 
 
 ;;;; LaTeX previews
+
+
+
+
 (use-package org-fragtog
   :straight t
   :after org
@@ -6896,7 +6927,7 @@ This covers both texlab and LTeX+, so a config change reaches each one."
 
 
 
-(setq org-babel-python-command "mp312")  ;; Or path to your preferred Python executable
+(setq org-babel-python-command "/opt/local/bin/python3.12")  ;; Or path to your preferred Python executable
 
 ;; Enable org-babel for Python
 (use-package ob-python
@@ -7932,12 +7963,34 @@ Toggle it with \\[my/pdf-toggle-skim].")
 
 ;;; U
 (message "Start U package configurations.")
+
+(straight-use-package 'use-package)
+
+(use-package unmount
+  :straight (unmount :type git
+                     :host github
+                     :repo "MooersLab/unmount-el"
+                     :files ("unmount.el"))
+  :commands (unmount-list-drives unmount-eject unmount-unmount
+             unmount-eject-all unmount-unmount-all)
+  :bind (("C-c u l" . unmount-list-drives)
+         ("C-c u e" . unmount-eject)
+         ("C-c u E" . unmount-eject-all)
+         ("C-c u u" . unmount-unmount)
+         ("C-c u U" . unmount-unmount-all))
+  :custom
+  (unmount-confirm t)
+  (unmount-include-disk-images t)
+  (unmount-force nil))
+
+
 ;;;; undo-tree
-                                        ;%  The displayed undo tree is very helpful.
 (use-package undo-tree
   :straight t
   :init
   (setq undo-tree-auto-save-history nil))   ; stops the "File to load from:" prompt + the .~undo-tree~ litter
+      
+      
 (message "End U package configurations.")
 
 
