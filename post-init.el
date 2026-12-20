@@ -2056,6 +2056,20 @@ recent first."
                           :files ("list-manager.el"))
   :demand t)
 
+
+(use-package mooerslab
+  :straight (list-manager :type git :host github
+                          :repo "MooersLab/mooerslab-functions-el"
+                          :files ("mooerslab.el"))
+  :demand t)
+
+
+  (with-eval-after-load 'org
+    (load-file "~/6112MooersLabGitHubLabRepos/mooerslab-functions-el/mooerslab.el")
+    (keymap-set org-mode-map "C-c C-x k" #'mooers/org-table-clear-row-right)
+    (keymap-set org-mode-map "C-c C-x K" #'mooers/org-table-clear-except-first-column)
+    (keymap-set org-mode-map "C-c C-x y" #'mooers/org-table-fill-row-right))
+
 ;; [private 2026-11-29] bibtex-add-pubmed-ids moved to private-post-init.el.
 
 
@@ -8136,10 +8150,6 @@ buffer holds only the freshly transcribed text."
 (use-package auto-complete :defer t)
 (use-package auto-complete-auctex :defer t)
 
-(use-package whisper
-:bind ("C-c w r" . whisper-run)
-:hook (whisper-after-transcription . my/whisper-expand-contractions))
-
 
 
 ;; Load whisper-dvr
@@ -8155,18 +8165,7 @@ buffer holds only the freshly transcribed text."
 (global-set-key (kbd "C-c w d") #'whisper-dvr)
 (global-set-key (kbd "C-c w e") #'whisper-dvr-eject)
 
-
-
-
-
-;; [private 2026-11-29] The whisper-dvr replacement table paths moved to private-post-init.el.
-
-                                        ; (setq whisper-dvr-sd-card-directory
-                                        ;       "/Volumes/MEMORY CARD/private/SONY/REC_FILE/FOLDER01")
-                                        ; (setq whisper-dvr-internal-memory-directory
-                                        ;       "/Volumes/IC RECORDER/REC_FILE/FOLDER01")
-
-(setq whisper-dvr-llm-postprocess t
+(setq whisper-dvr-llm-postprocess nil
       whisper-dvr-llm-backend 'claude-code)
 ;; Emacs launched from the macOS Dock may not see your shell PATH.
 (setq whisper-dvr-llm-claude-program (expand-file-name "~/.local/bin/claude"))
