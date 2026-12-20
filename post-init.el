@@ -8116,9 +8116,9 @@ buffer holds only the freshly transcribed text."
       (goto-char (point-min))
       (call-interactively #'text-replacements-dwim))))
 
-(with-eval-after-load 'whisper
-  (add-hook 'whisper-after-transcription-hook
-            #'my/whisper-text-replacements))
+; (with-eval-after-load 'whisper
+;   (add-hook 'whisper-after-transcription-hook
+;             #'my/whisper-text-replacements))
 
 
 
@@ -8129,9 +8129,10 @@ buffer holds only the freshly transcribed text."
   :straight (whisper :type git :host github
                      :repo "natrys/whisper.el" :branch "master")
   :config
-  (setq whisper-model "base"
+  (setq whisper-model "medium.en"
         whisper-language "en"
         whisper-translate nil
+        whisper-use-threads (/ (num-processors) 4)
         whisper-install-directory (expand-file-name "~/minimal-emacs.d/var/.cache/")
         whisper--ffmpeg-input-device ":0")
   ;; Keybindings
@@ -8151,6 +8152,14 @@ buffer holds only the freshly transcribed text."
 (use-package auto-complete-auctex :defer t)
 
 
+(defun my/whisper-no-context (cmd)
+  "Add --max-context 0 to the whisper.cpp command CMD."
+  (cons (car cmd) (append '("--max-context" "0") (cdr cmd))))
+
+(advice-add 'whisper-command :filter-return #'my/whisper-no-context)
+
+
+
 
 ;; Load whisper-dvr
 (use-package whisper-dvr
@@ -8161,21 +8170,18 @@ buffer holds only the freshly transcribed text."
 (setq whisper-dvr-directory "/Volumes/USBDISK/A")
 ;; (setq whisper-dvr-directory "/Volumes/IC RECORDER/REC_FILE/FOLDER01")
 (setq whisper-dvr-auto-delete-audio 'after-processing)
-(setq whisper-dvr-auto-delete-method 'delete)
+(setq whisper-dvr-auto-delete-method 'trash)  ;; 'delete is the alternative
 (global-set-key (kbd "C-c w d") #'whisper-dvr)
 (global-set-key (kbd "C-c w e") #'whisper-dvr-eject)
 
-(setq whisper-dvr-llm-postprocess nil
+(setq whisper-dvr-llm-postprocess t
+      whisper-dvr-llm-keep-prose nil
+      whisper-dvr-replacements-enabled nil
       whisper-dvr-llm-backend 'claude-code)
 ;; Emacs launched from the macOS Dock may not see your shell PATH.
 (setq whisper-dvr-llm-claude-program (expand-file-name "~/.local/bin/claude"))
-
-
-
-
-
-
-
+(setq whisper-dvr-llm-region-skill-name "transcript-parser"
+      whisper-dvr-llm-region-verify nil)
 
 (message "Finished whisper package configurations.")
 
